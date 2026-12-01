@@ -41,35 +41,47 @@ python app.py
 
 Open **http://localhost:5000** in your browser.
 
-## Put it online (free options)
+## Put it online — PythonAnywhere (free, always-on)
 
-The app is a standard Flask application and works on every host that runs
-Python. Easiest routes:
+The app is a standard Flask application and runs on PythonAnywhere as-is.
 
-### Option 1 — Render.com (free tier, ~5 minutes)
+1. Push this folder to GitHub (done: `officialamitx/bulk-SEO-content-genarator`)
+   and create a free account at **pythonanywhere.com**.
+2. In PythonAnywhere open a **Bash console** and clone the repo:
 
-1. Push this folder to a GitHub repository (upload the files via github.com,
-   drag & drop works).
-2. Sign up at **render.com** → **New +** → **Web Service** → connect the repo.
-3. Settings:
-   * Runtime: **Python 3**
-   * Build command: `pip install -r requirements.txt`
-   * Start command: `gunicorn app:app`
-4. Click **Create Web Service** — you get a public URL like
-   `https://bulk-content-generator.onrender.com` to share with everyone.
+   ```bash
+   git clone https://github.com/officialamitx/bulk-SEO-content-genarator.git
+   cd bulk-SEO-content-genarator
+   pip3.10 install --user -r requirements.txt
+   ```
 
-### Option 2 — Railway.app
+3. Go to the **Web** tab -> **Add a new web app** -> **Manual configuration** ->
+   **Python 3.10**.
+4. In the **Code** section of the Web tab:
+   * **Source directory**: `/home/<your-username>/bulk-SEO-content-genarator`
+   * Click the **WSGI configuration file** link and replace its contents with:
 
-1. Push to GitHub, sign in at **railway.app** → **New Project** → **Deploy from
-   GitHub repo**. Railway auto-detects Python and runs `gunicorn app:app`
-   (uses the `PORT` environment variable automatically).
+     ```python
+     import sys
+     path = "/home/<your-username>/bulk-SEO-content-genarator"
+     if path not in sys.path:
+         sys.path.insert(0, path)
+     from app import app as application
+     ```
 
-### Option 3 — PythonAnywhere
+   * Save the file.
+5. Click the green **Reload** button on the Web tab.
 
-1. Create a free account, upload the folder under **Files**.
-2. **Web** tab → **Add a new web app** → **Flask** → point it to `app.py`.
-3. Install requirements from a console:
-   `pip install --user -r requirements.txt`.
+Your site is live at `https://<your-username>.pythonanywhere.com` — share that
+link with everyone. Every future update is just `git pull` in the console and
+another **Reload**.
+
+### Other hosts (optional)
+
+* **Render.com** — Web Service -> build `pip install -r requirements.txt`,
+  start `gunicorn app:app`.
+* **Railway.app** — Deploy from GitHub repo; it auto-detects Python and runs
+  `gunicorn app:app`.
 
 ### Option 4 — Hugging Face Spaces (Docker)
 

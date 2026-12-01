@@ -2,3 +2,9 @@ __pycache__/
 *.pyc
 server.log
 .venv/
+node_modules/
+_archive/
+generated-PDFs.zip
+
+# local clones
+bulk-SEO-content-genarator/
