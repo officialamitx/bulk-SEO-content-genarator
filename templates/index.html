@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bulk Content Generator</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1>Bulk Content Generator</h1>
+    <span class="tagline">Template-based generator &bull; one fixed title &bull; multiple keywords &bull; one fixed paragraph &bull; PDF export</span>
+  </div>
+  <button id="resetBtn" class="btn danger">Reset</button>
+</header>
+
+<main class="grid">
+  <!-- LEFT: inputs -->
+  <section class="col">
+    <div class="card">
+      <div class="card-label">INPUT</div>
+      <label for="titleInput">Title 1</label>
+      <input id="titleInput" type="text" placeholder="e.g. Expedia México Atención al Cliente" autocomplete="off">
+
+      <label for="paragraphInput">Paragraph <small>(repeated exactly under every heading)</small></label>
+      <textarea id="paragraphInput" rows="7" placeholder="Paste or type the original paragraph…"></textarea>
+    </div>
+
+    <div class="card grow">
+      <div class="row">
+        <div class="card-label">KEYWORDS <small>(one per line)</small></div>
+        <span id="keywordCount" class="count-pill">0 keywords</span>
+      </div>
+      <textarea id="keywordsInput" class="grow" spellcheck="false" placeholder="¿Cómo hablar con Expedia?&#10;Teléfono de Expedia&#10;Agente de Expedia"></textarea>
+      <div class="row btnrow">
+        <label class="btn ghost" for="kwFile">Import Keywords (TXT / CSV)</label>
+        <input id="kwFile" type="file" accept=".txt,.csv" hidden>
+        <button id="clearKwBtn" class="btn ghost">Clear Keywords</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: generation + preview + export -->
+  <section class="col">
+    <div class="card">
+      <div class="card-label">GENERATION</div>
+      <div class="row">
+        <button id="generateBtn" class="btn primary big">Generate Content</button>
+        <span id="spinner" class="spinner hidden"></span>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Generated sections</span><b id="sectionCount">0</b></div>
+        <div class="stat"><span>Keywords processed</span><b id="kwProcessed">0</b></div>
+      </div>
+      <div class="progress"><div id="progressBar"></div></div>
+      <div id="status" class="status">Ready.</div>
+    </div>
+
+    <div class="card grow">
+      <div class="row">
+        <div class="card-label">PREVIEW</div>
+        <div class="row">
+          <button id="copyAllBtn" class="btn ghost sm">Copy All</button>
+          <button id="clearPreviewBtn" class="btn ghost sm">Clear All</button>
+        </div>
+      </div>
+      <div id="preview" class="preview grow">
+        <div class="placeholder">Generated sections will appear here.<br><br>
+          1. Enter Title 1<br>2. Paste the paragraph<br>3. Paste or import keywords<br>4. Click “Generate Content”</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">EXPORT TO PDF</div>
+      <div class="hint">One PDF per keyword &nbsp;•&nbsp; filename &amp; PDF Title metadata: <b>Title 1 + Keyword</b> (no separator)<br>
+        Visible heading: <b>Title 1 + one space + Keyword</b> &nbsp;•&nbsp; duplicates get (1), (2)… suffixes</div>
+      <div class="row btnrow">
+        <button id="downloadZipBtn" class="btn success big" disabled>⬇ Download ZIP — one PDF per keyword</button>
+        <button id="downloadPdfBtn" class="btn ghost big" disabled>⬇ Single combined PDF</button>
+      </div>
+      <div class="status small">ZIP opens the folder-like experience of the desktop app — every keyword becomes its own PDF file with the exact original paragraph.</div>
+    </div>
+  </section>
+</main>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
