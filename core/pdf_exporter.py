@@ -35,7 +35,14 @@ from .content_generator import GenerationResult
 # Fonts
 # --------------------------------------------------------------------------- #
 
+# Primary text font: Arial (user requirement). Real Arial is used when the
+# server has it (Windows); otherwise the bundled Liberation Sans — Arial's
+# metric-compatible clone — is registered under the same names.
+_PRIMARY_CANDIDATES: tuple[tuple[str, str], ...] = (
+    (r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\arialbd.ttf"),
+)
 _FALLBACK_FONTS: tuple[tuple[str, str], ...] = (
+    ("FallbackDejaVu", "DejaVuSans.ttf"),              # bundled, wide symbol coverage
     ("FallbackUni", r"C:\Windows\Fonts\ARIALUNI.TTF"),
     ("FallbackUni", r"C:\Windows\Fonts\arialuni.ttf"),
     ("FallbackSym", r"C:\Windows\Fonts\seguisym.ttf"),
@@ -59,6 +66,28 @@ def register_fonts() -> None:
     if _REGISTERED:
         return
     fonts_dir = _fonts_dir()
+
+    # --- primary: Arial (real if available, else bundled Liberation Sans) ---
+    primary_used = None
+    for reg_path, bold_path in _PRIMARY_CANDIDATES:
+        if os.path.isfile(reg_path) and os.path.isfile(bold_path):
+            pdfmetrics.registerFont(TTFont("Arial", reg_path))
+            pdfmetrics.registerFont(TTFont("Arial-Bold", bold_path))
+            primary_used = (reg_path, bold_path)
+            break
+    if primary_used is None:
+        reg_path = os.path.join(fonts_dir, "LiberationSans-Regular.ttf")
+        bold_path = os.path.join(fonts_dir, "LiberationSans-Bold.ttf")
+        for path in (reg_path, bold_path):
+            if not os.path.isfile(path):
+                raise FileNotFoundError(f"Required font not found: {path}")
+        pdfmetrics.registerFont(TTFont("Arial", reg_path))
+        pdfmetrics.registerFont(TTFont("Arial-Bold", bold_path))
+
+    pdfmetrics.registerFontFamily("Arial", normal="Arial", bold="Arial-Bold",
+                                  italic="Arial", boldItalic="Arial-Bold")
+
+    # --- bundled DejaVu (used as fallback for rare glyphs) ---
     regular = os.path.join(fonts_dir, "DejaVuSans.ttf")
     bold = os.path.join(fonts_dir, "DejaVuSans-Bold.ttf")
     for path in (regular, bold):
@@ -71,6 +100,8 @@ def register_fonts() -> None:
 
     _FALLBACK_COVERAGE = {}
     for font_name, font_path in _FALLBACK_FONTS:
+        if not os.path.isfile(font_path) and font_path in (f[1] for f in _FALLBACK_FONTS[:1]):
+            font_path = os.path.join(fonts_dir, font_path)  # bundled DejaVu
         if font_name in pdfmetrics.getRegisteredFontNames() or not os.path.isfile(font_path):
             continue
         try:
@@ -80,7 +111,7 @@ def register_fonts() -> None:
                 cp for cp, gid in cmap.items() if gid not in (0, None))
         except Exception:
             pass
-    face = pdfmetrics.getFont("DejaVu").face
+    face = pdfmetrics.getFont("Arial").face
     cmap = getattr(face, "charToGlyph", {})
     _COVERED_CODEPOINTS = frozenset(cp for cp, gid in cmap.items() if gid not in (0, None))
     _REGISTERED = True
@@ -100,14 +131,17 @@ RULE_THICKNESS = 1.2
 def _build_styles() -> dict[str, ParagraphStyle]:
     register_fonts()
     return {
+        # Title: Arial bold, 24pt (user requirement)
         "heading": ParagraphStyle(
-            "SectionHeading", fontName="DejaVu-Bold", fontSize=13, leading=17,
-            textColor=HEADING_COLOR, alignment=TA_LEFT, spaceBefore=0, spaceAfter=2),
+            "SectionHeading", fontName="Arial-Bold", fontSize=24, leading=29,
+            textColor=HEADING_COLOR, alignment=TA_LEFT, spaceBefore=0, spaceAfter=3),
+        # Subsequent section headings inside a combined PDF: Arial bold, smaller
         "heading_small": ParagraphStyle(
-            "SectionHeadingSmall", fontName="DejaVu-Bold", fontSize=10, leading=14,
-            textColor=HEADING_COLOR, alignment=TA_LEFT, spaceBefore=10, spaceAfter=3),
+            "SectionHeadingSmall", fontName="Arial-Bold", fontSize=14, leading=18,
+            textColor=HEADING_COLOR, alignment=TA_LEFT, spaceBefore=12, spaceAfter=4),
+        # Paragraph: Arial (normal), 11pt (user requirement)
         "body": ParagraphStyle(
-            "SectionBody", fontName="DejaVu", fontSize=9.5, leading=13.5,
+            "SectionBody", fontName="Arial", fontSize=11, leading=14,
             textColor=BODY_COLOR, alignment=TA_LEFT, spaceBefore=0, spaceAfter=0),
     }
 
