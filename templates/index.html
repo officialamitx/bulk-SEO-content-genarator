@@ -73,8 +73,11 @@
 
     <div class="card">
       <div class="card-label">EXPORT TO PDF</div>
-      <div class="hint">One PDF per keyword &nbsp;•&nbsp; filename &amp; PDF Title metadata: <b>Title 1 + Keyword</b> (no separator)<br>
-        Visible heading: <b>Title 1 + one space + Keyword</b> &nbsp;•&nbsp; duplicates get (1), (2)… suffixes</div>
+      <label for="zipNameInput">ZIP file name</label>
+      <input id="zipNameInput" type="text" placeholder="e.g. content 1" autocomplete="off">
+      <div class="hint">PDFs inside the ZIP are named after it: <b>content_1001.pdf, content_1002.pdf, content_1003.pdf …</b><br>
+        (spaces become “_”, zero-padded 3-digit sequence) &nbsp;•&nbsp; PDF Title metadata: <b>Title 1 + Keyword</b> (no separator)<br>
+        Visible heading: <b>Title 1 + one space + Keyword</b></div>
       <div class="row btnrow">
         <button id="downloadZipBtn" class="btn success big" disabled>⬇ Download ZIP — one PDF per keyword</button>
         <button id="downloadPdfBtn" class="btn ghost big" disabled>⬇ Single combined PDF</button>

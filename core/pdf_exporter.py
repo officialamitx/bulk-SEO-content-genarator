@@ -216,15 +216,15 @@ def sanitize_filename(name: str, max_len: int = 120) -> str:
     return (name[:max_len].rstrip(" .")) or "PDF"
 
 
-def unique_name_in_zip(used: set[str], base_name: str) -> str:
-    """{title1}{title2}.pdf — never duplicated inside the ZIP."""
-    candidate = base_name
-    index = 1
-    while candidate in used:
-        candidate = f"{base_name} ({index})"
-        index += 1
-    used.add(candidate)
-    return candidate
+def sanitize_zip_name(zip_name: str) -> str:
+    """
+    User-entered ZIP name -> safe base label:
+      spaces become '_', invalid Windows filename characters become '_'.
+      e.g. "content 1" -> "content_1"
+    """
+    label = re.sub(r"\s+", "_", (zip_name or "").strip())
+    label = re.sub(r"[<>:\"/\\|?*\x00-\x1f]", "_", label).rstrip(" ._")
+    return label or "Generated_PDFs"
 
 
 # --------------------------------------------------------------------------- #
@@ -276,23 +276,27 @@ def build_combined_pdf_bytes(result: GenerationResult) -> bytes:
     return stream.getvalue()
 
 
-def build_zip_bytes(result: GenerationResult) -> tuple[bytes, int]:
+def build_zip_bytes(result: GenerationResult, zip_name: str = "") -> tuple[bytes, int]:
     """
-    One PDF file per keyword: {title1}{title2}.pdf, Title metadata =
-    {title1}{title2} (no separator), heading with ONE space.
+    One PDF file per keyword inside the ZIP.
+
+    PDF filenames follow the user-entered ZIP name:
+        "content 1" -> content_1001.pdf, content_1002.pdf, content_1003.pdf …
+        (spaces become '_', zero-padded 3-digit sequence after the label)
+
+    PDF Title metadata stays: {title1}{title2} (no separator).
     Returns (zip_bytes, count).
     """
     if result.total_sections == 0:
         raise ValueError("There is no generated content to export.")
-    used: set[str] = set()
+    label = sanitize_zip_name(zip_name)
     zip_buffer = io.BytesIO()
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
-        for keyword, section in zip(result.keywords, result.sections):
-            base = sanitize_filename(result.title + keyword)
-            name = unique_name_in_zip(used, base) + ".pdf"
+        for i, (keyword, section) in enumerate(zip(result.keywords, result.sections), start=1):
+            name = f"{label}{i:03d}.pdf"
             zf.writestr(name, build_single_pdf_bytes(
                 section.heading, section.paragraph, result.title + keyword))
-    return zip_buffer.getvalue(), result.total_sections
+    return zip_buffer.getvalue(), result.total_sections, label
 
 
 import zipfile  # noqa: E402  (kept at bottom to keep the API list tidy)

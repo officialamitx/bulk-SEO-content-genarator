@@ -12,7 +12,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 from core.content_generator import generate_content
 from core.file_manager import import_keywords_from_bytes
-from core.pdf_exporter import build_combined_pdf_bytes, build_zip_bytes
+from core.pdf_exporter import build_combined_pdf_bytes, build_zip_bytes, sanitize_zip_name
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024  # 32 MB uploads
@@ -51,13 +51,14 @@ def download_zip():
     title = str(data.get("title", ""))
     paragraph = str(data.get("paragraph", ""))
     keywords_text = str(data.get("keywords", ""))
+    zip_name = str(data.get("zip_name", ""))
     result = generate_content(title, paragraph, keywords_text)
     try:
-        pdf_bytes, count = build_zip_bytes(result)
+        pdf_bytes, count, label = build_zip_bytes(result, zip_name)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
     return send_file(io.BytesIO(pdf_bytes), mimetype="application/zip", as_attachment=True,
-                     download_name="Generated_PDFs.zip")
+                     download_name=f"{label}.zip")
 
 
 @app.post("/download/pdf")

@@ -19,11 +19,12 @@ const clearPreviewBtn = $("clearPreviewBtn");
 const resetBtn = $("resetBtn");
 const clearKwBtn = $("clearKwBtn");
 const kwFile = $("kwFile");
+const zipNameInput = $("zipNameInput");
 
 let lastResult = null;   // {total_keywords, total_sections, sections:[{heading, paragraph}]}
 
 /* ---------------- persistence (localStorage) ---------------- */
-const FIELDS = [["titleInput", "bcg_title"], ["paragraphInput", "bcg_paragraph"], ["keywordsInput", "bcg_keywords"]];
+const FIELDS = [["titleInput", "bcg_title"], ["paragraphInput", "bcg_paragraph"], ["keywordsInput", "bcg_keywords"], ["zipNameInput", "bcg_zipname"]];
 function saveState() { FIELDS.forEach(([el, key]) => localStorage.setItem(key, $(el).value)); }
 function loadState() {
   FIELDS.forEach(([el, key]) => { const v = localStorage.getItem(key); if (v !== null) $(el).value = v; });
@@ -103,8 +104,13 @@ function renderPreview(sections) {
 }
 
 /* ---------------- downloads ---------------- */
+function sanitizeZipName(name) {
+  let n = (name || "").trim().replace(/\s+/g, "_").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").replace(/[ ._]+$/g, "");
+  return n || "Generated_PDFs";
+}
+
 async function download(kind) {
-  const payload = { title: titleInput.value, paragraph: paragraphInput.value, keywords: keywordsInput.value };
+  const payload = { title: titleInput.value, paragraph: paragraphInput.value, keywords: keywordsInput.value, zip_name: zipNameInput.value };
   setBusy(true, 0.2);
   setStatus(kind === "zip" ? "Building one PDF per keyword…" : "Building combined PDF…");
   // animate the bar while the server works
@@ -123,7 +129,7 @@ async function download(kind) {
     const blob = await res.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = kind === "zip" ? "Generated_PDFs.zip" : "Generated_Content.pdf";
+    a.download = kind === "zip" ? sanitizeZipName(zipNameInput.value) + ".zip" : "Generated_Content.pdf";
     document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(a.href);
     clearInterval(timer);
@@ -174,7 +180,7 @@ clearPreviewBtn.addEventListener("click", () => {
 
 resetBtn.addEventListener("click", () => {
   if (!confirm("Clear all inputs, preview and counters?")) return;
-  titleInput.value = ""; paragraphInput.value = ""; keywordsInput.value = "";
+  titleInput.value = ""; paragraphInput.value = ""; keywordsInput.value = ""; zipNameInput.value = "";
   clearPreviewBtn.click(); saveState(); restoreCounts();
   setStatus("All fields reset.");
 });
@@ -190,6 +196,7 @@ downloadPdfBtn.addEventListener("click", () => download("pdf"));
 keywordsInput.addEventListener("input", () => { saveState(); keywordCount.textContent = `${countKeywords().toLocaleString()} keywords`; });
 titleInput.addEventListener("input", saveState);
 paragraphInput.addEventListener("input", saveState);
+zipNameInput.addEventListener("input", saveState);
 
 loadState();
 restoreCounts();
